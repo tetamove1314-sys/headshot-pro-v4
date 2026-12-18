@@ -1,0 +1,12 @@
+
+{
+  "name": "Headshot PRO V4",
+  "short_name": "Headshot PRO",
+  "description": "Ultimate Aim Training Simulator",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090910",
+  "theme_color": "#e50036"
+}

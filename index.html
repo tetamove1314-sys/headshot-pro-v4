@@ -1,0 +1,617 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head><link rel="manifest" href="manifest.json">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090910">
+<title>Headshot PRO V4</title>
+
+<style>
+* {box-sizing:border-box}
+
+body {
+ margin:0;
+ background:#090910;
+ color:white;
+ font-family:Arial,sans-serif;
+ text-align:center;
+}
+
+header {
+ padding:25px 10px;
+ background:linear-gradient(130deg,#ff003c,#650018);
+}
+
+h1 {margin:0;font-size:26px}
+
+.panel {
+ background:#1d1d2b;
+ margin:12px;
+ padding:16px;
+ border-radius:14px;
+}
+
+.stats {
+ display:grid;
+ grid-template-columns:repeat(3,1fr);
+ gap:8px;
+ padding:10px;
+}
+
+.stat {
+ background:#242435;
+ padding:13px 4px;
+ border-radius:10px;
+}
+
+.stat b {
+ display:block;
+ color:#ff5275;
+ font-size:21px;
+ margin-top:7px;
+}
+
+button,select {
+ border:0;
+ border-radius:9px;
+ padding:13px;
+ margin:4px;
+ font-size:15px;
+}
+
+button {
+ background:#e50036;
+ color:white;
+ font-weight:bold;
+}
+
+select {
+ background:#303043;
+ color:white;
+ width:85%;
+}
+
+#arena {
+ height:360px;
+ margin:12px;
+ background:radial-gradient(#29293a,#11111b);
+ border:2px solid #e50036;
+ border-radius:15px;
+ position:relative;
+ overflow:hidden;
+ touch-action:pan-y;
+}
+
+.target {
+ position:absolute;
+ border-radius:50%;
+ border:4px solid white;
+ transform:translate(-50%,-50%);
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ box-shadow:0 0 15px currentColor;
+ touch-action:none;
+}
+
+.head {
+ width:25%;
+ height:25%;
+ border-radius:50%;
+ background:white;
+ box-shadow:0 0 12px white;
+ pointer-events:none;
+}
+
+#crosshair {
+ position:fixed;
+ pointer-events:none;
+ z-index:10;
+ width:28px;
+ height:28px;
+ transform:translate(-50%,-50%);
+ display:none;
+}
+
+.cross {
+ position:absolute;
+ background:#00ffae;
+}
+
+#crosshair .h {
+ width:28px;height:2px;
+ top:13px;left:0;
+}
+
+#crosshair .v {
+ width:2px;height:28px;
+ left:13px;top:0;
+}
+
+#crosshair .dot {
+ width:5px;height:5px;
+ border-radius:50%;
+ left:11px;top:11px;
+}
+
+#message {color:#ff5275}
+
+.bar {
+ height:10px;
+ background:#353548;
+ border-radius:20px;
+ overflow:hidden;
+}
+
+#progress {
+ height:100%;
+ width:0%;
+ background:#ff1744;
+}
+
+.item {
+ background:#29293b;
+ padding:12px;
+ margin:7px 0;
+ border-radius:9px;
+ text-align:left;
+}
+
+.small {color:#aaa;font-size:12px}
+.green {color:#00e6a0}
+</style>
+</head>
+
+<body>
+
+<header>
+ <h1>🔥 HEADSHOT PRO V4</h1>
+ <p>ULTIMATE AIM TRAINING</p>
+</header>
+
+<div class="stats">
+ <div class="stat">SCORE<b id="score">0</b></div>
+ <div class="stat">TIME<b id="time">30</b></div>
+ <div class="stat">HITS<b id="hits">0</b></div>
+</div>
+
+<div class="stats">
+ <div class="stat">HEADSHOTS<b id="heads">0</b></div>
+ <div class="stat">ACCURACY<b id="accuracy">0%</b></div>
+ <div class="stat">COMBO<b id="combo">0x</b></div>
+</div>
+
+<div class="panel">
+ <h3>🎯 TRAINING MODE</h3>
+ <select id="mode">
+  <option value="head">HEADSHOT MODE</option>
+  <option value="normal">NORMAL AIM</option>
+ </select>
+
+ <h3>⚡ DIFFICULTY</h3>
+ <select id="difficulty">
+  <option value="easy">EASY</option>
+  <option value="medium" selected>MEDIUM</option>
+  <option value="hard">HARD</option>
+ </select>
+</div>
+
+<div class="panel">
+ <h3>🎮 CUSTOM CROSSHAIR</h3>
+
+ <select id="crossStyle">
+  <option value="cross">Classic Cross</option>
+  <option value="dot">Center Dot</option>
+  <option value="circle">Circle</option>
+ </select>
+
+ <select id="crossColor">
+  <option value="#00ffae">Green</option>
+  <option value="#ff1744">Red</option>
+  <option value="#ffffff">White</option>
+  <option value="#00c8ff">Blue</option>
+ </select>
+</div>
+
+<div id="arena">
+ <div id="targets"></div>
+</div>
+
+<div id="crosshair">
+ <div class="cross h"></div>
+ <div class="cross v"></div>
+ <div class="cross dot"></div>
+</div>
+
+<button onclick="startGame()">START TRAINING</button>
+<button onclick="fullScreen()">⛶ FULL SCREEN</button>
+
+<div class="panel">
+ <h3 id="message">READY TO TRAIN?</h3>
+ <p id="result">Aim for the center!</p>
+</div>
+
+<div class="panel">
+ <h3>🔥 COMBO SYSTEM</h3>
+ <h2 id="comboMessage">0 COMBO</h2>
+ <p class="small">Hit targets consecutively to increase your multiplier.</p>
+</div>
+
+<div class="panel">
+ <h3>📊 DETAILED STATISTICS</h3>
+ <div class="item">Total Sessions: <b id="sessions">0</b></div>
+ <div class="item">Total Hits: <b id="totalHits">0</b></div>
+ <div class="item">Total Headshots: <b id="totalHeads">0</b></div>
+ <div class="item">Best Score: <b id="best">0</b></div>
+ <div class="item">Overall Accuracy: <b id="overall">0%</b></div>
+</div>
+
+<div class="panel">
+ <h3>🏆 DAILY CHALLENGE</h3>
+ <p id="challengeText">Hit 30 targets today!</p>
+ <div class="bar"><div id="progress"></div></div>
+ <p id="challengeProgress">0 / 30</p>
+ <p id="challengeStatus" class="green"></p>
+</div>
+
+<div class="panel">
+ <h3>📱 APP INFORMATION</h3>
+ <p>HEADSHOT PRO V4</p>
+ <p class="small">Ultimate Aim Training Simulator</p>
+ <p class="small">Version 4.0</p>
+ <button onclick="resetData()">RESET ALL DATA</button>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+const arena = $("arena");
+const targetBox = $("targets");
+
+let score=0,hits=0,heads=0,misses=0;
+let combo=0,time=30,playing=false;
+let timer=null,animation=null;
+let targets=[];
+let last=0,best=Number(localStorage.getItem("v4best")||0);
+
+let data=JSON.parse(localStorage.getItem("v4stats")||'{"sessions":0,"hits":0,"heads":0,"shots":0}');
+
+let daily=JSON.parse(localStorage.getItem("v4daily")||"null");
+let today=new Date().toLocaleDateString();
+
+if(!daily || daily.date!==today) {
+ daily={date:today,progress:0};
+ localStorage.setItem("v4daily",JSON.stringify(daily));
+}
+
+function saveData() {
+ localStorage.setItem("v4stats",JSON.stringify(data));
+}
+
+function refreshStats() {
+ $("score").textContent=score;
+ $("hits").textContent=hits;
+ $("heads").textContent=heads;
+ $("time").textContent=time;
+ $("combo").textContent=combo+"x";
+
+ let shots=hits+misses;
+ $("accuracy").textContent=
+ (shots?Math.round(hits/shots*100):0)+"%";
+
+ $("best").textContent=best;
+ $("sessions").textContent=data.sessions;
+ $("totalHits").textContent=data.hits;
+ $("totalHeads").textContent=data.heads;
+
+ $("overall").textContent=
+ (data.shots?Math.round(data.hits/data.shots*100):0)+"%";
+
+ $("comboMessage").textContent=combo+" COMBO";
+}
+
+function updateDaily() {
+ $("challengeProgress").textContent=
+ Math.min(daily.progress,30)+" / 30";
+
+ $("progress").style.width=
+ Math.min(daily.progress/30*100,100)+"%";
+
+ $("challengeStatus").textContent=
+ daily.progress>=30?"🏆 CHALLENGE COMPLETED!":"Keep practicing!";
+}
+
+function sound(freq) {
+ try {
+  let ctx=new(window.AudioContext||window.webkitAudioContext)();
+  let osc=ctx.createOscillator();
+  let gain=ctx.createGain();
+
+  osc.frequency.value=freq;
+  gain.gain.value=.06;
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+
+  osc.start();
+  osc.stop(ctx.currentTime+.1);
+  osc.onended=()=>ctx.close();
+ } catch(e){}
+}
+
+function options() {
+ let d=$("difficulty").value;
+
+ if(d==="easy")return {speed:75,count:1};
+ if(d==="hard")return {speed:190,count:3};
+
+ return {speed:120,count:2};
+}
+
+function createTarget() {
+ let types=[
+  {size:60,color:"#ff1744",points:10},
+  {size:48,color:"#ff9800",points:20},
+  {size:38,color:"#00bcd4",points:30}
+ ];
+
+ let type=types[Math.floor(Math.random()*types.length)];
+
+ let el=document.createElement("div");
+ el.className="target";
+ el.style.width=type.size+"px";
+ el.style.height=type.size+"px";
+ el.style.background=type.color;
+ el.style.color=type.color;
+
+ let center=document.createElement("div");
+ center.className="head";
+ el.appendChild(center);
+
+ let r=type.size/2;
+
+ let obj={
+  el:el,
+  x:r+Math.random()*(arena.clientWidth-type.size),
+  y:r+Math.random()*(arena.clientHeight-type.size),
+  vx:(Math.random()-.5)*options().speed,
+  vy:(Math.random()-.5)*options().speed,
+  size:type.size,
+  points:type.points
+ };
+
+ el.addEventListener("pointerdown",e=>{
+  e.preventDefault();
+  e.stopPropagation();
+
+  if(!playing)return;
+
+  let rect=el.getBoundingClientRect();
+  let dx=e.clientX-(rect.left+rect.width/2);
+  let dy=e.clientY-(rect.top+rect.height/2);
+
+  let distance=Math.sqrt(dx*dx+dy*dy);
+
+  let isHead=$("mode").value==="head" &&
+  distance<rect.width*.18;
+
+  hits++;
+  combo++;
+
+  let multiplier=Math.min(1+Math.floor(combo/5),5);
+
+  if(isHead) {
+   heads++;
+   score+=50*multiplier;
+   sound(1100);
+   $("result").textContent="🔥 HEADSHOT! x"+multiplier;
+  } else {
+   score+=type.points*multiplier;
+   sound(650);
+   $("result").textContent="NICE HIT! x"+multiplier;
+  }
+
+  daily.progress++;
+  localStorage.setItem("v4daily",JSON.stringify(daily));
+
+  data.hits++;
+  data.shots++;
+  if(isHead)data.heads++;
+
+  saveData();
+  updateDaily();
+
+  removeTarget(obj);
+  spawnTarget();
+  refreshStats();
+ });
+
+ targets.push(obj);
+ targetBox.appendChild(el);
+ draw(obj);
+}
+
+function draw(obj) {
+ obj.el.style.left=obj.x+"px";
+ obj.el.style.top=obj.y+"px";
+}
+
+function removeTarget(obj) {
+ obj.el.remove();
+ targets=targets.filter(t=>t!==obj);
+}
+
+function spawnTarget() {
+ if(!playing)return;
+
+ while(targets.length<options().count) {
+  createTarget();
+ }
+}
+
+function loop(timestamp) {
+ if(!playing)return;
+
+ let dt=Math.min((timestamp-last)/1000,.04);
+ last=timestamp;
+
+ targets.forEach(obj=>{
+  obj.x+=obj.vx*dt;
+  obj.y+=obj.vy*dt;
+
+  let r=obj.size/2;
+
+  if(obj.x<r||obj.x>arena.clientWidth-r)obj.vx*=-1;
+  if(obj.y<r||obj.y>arena.clientHeight-r)obj.vy*=-1;
+
+  obj.x=Math.max(r,Math.min(arena.clientWidth-r,obj.x));
+  obj.y=Math.max(r,Math.min(arena.clientHeight-r,obj.y));
+
+  draw(obj);
+ });
+
+ animation=requestAnimationFrame(loop);
+}
+
+arena.addEventListener("pointerdown",e=>{
+ if(!playing)return;
+
+ if(e.target===arena || e.target===targetBox) {
+  misses++;
+  combo=0;
+  data.shots++;
+  saveData();
+  sound(180);
+  $("result").textContent="MISS! Combo reset.";
+  refreshStats();
+ }
+});
+
+function startGame() {
+ clearInterval(timer);
+ cancelAnimationFrame(animation);
+
+ targets.forEach(removeTarget);
+ targets=[];
+
+ score=0;hits=0;heads=0;misses=0;
+ combo=0;time=30;playing=true;
+
+ $("message").textContent="🔥 TRAINING STARTED!";
+ $("result").textContent="Aim for the center!";
+
+ refreshStats();
+ updateDaily();
+
+ spawnTarget();
+
+ last=performance.now();
+ animation=requestAnimationFrame(loop);
+
+ timer=setInterval(()=>{
+  time--;
+  $("time").textContent=time;
+
+  if(time<=0)endGame();
+ },1000);
+}
+
+function endGame() {
+ playing=false;
+
+ clearInterval(timer);
+ cancelAnimationFrame(animation);
+
+ targets.forEach(removeTarget);
+ targets=[];
+
+ data.sessions++;
+ saveData();
+
+ if(score>best) {
+  best=score;
+  localStorage.setItem("v4best",best);
+ }
+
+ $("message").textContent="🏆 TRAINING FINISHED!";
+ $("result").textContent=
+ "Score: "+score+" | Hits: "+hits+
+ " | Headshots: "+heads;
+
+ refreshStats();
+}
+
+function fullScreen() {
+ if(!document.fullscreenElement) {
+  document.documentElement.requestFullscreen?.()
+  .catch(()=>{});
+ } else {
+  document.exitFullscreen?.();
+}
+
+}
+
+function resetData() {
+ if(!confirm("Delete all saved statistics and scores?"))return;
+
+ localStorage.removeItem("v4best");
+ localStorage.removeItem("v4stats");
+ localStorage.removeItem("v4daily");
+
+ location.reload();
+}
+
+const cross=$("crosshair");
+
+arena.addEventListener("pointermove",e=>{
+ if(e.pointerType==="mouse") {
+  cross.style.display="block";
+  cross.style.left=e.clientX+"px";
+  cross.style.top=e.clientY+"px";
+ }
+});
+
+arena.addEventListener("pointerleave",()=>{
+ cross.style.display="none";
+});
+
+$("crossColor").addEventListener("change",()=>{
+ document.querySelectorAll("#crosshair .cross").forEach(el=>{
+  el.style.background=$("crossColor").value;
+ });
+});
+
+$("crossStyle").addEventListener("change",()=>{
+ let style=$("crossStyle").value;
+
+ cross.style.border=style==="circle"?
+ "2px solid "+$("crossColor").value:"none";
+
+ cross.style.borderRadius=style==="circle"?"50%":"0";
+
+ cross.querySelector(".h").style.display=
+ style==="cross"?"block":"none";
+
+ cross.querySelector(".v").style.display=
+ style==="cross"?"block":"none";
+
+ cross.querySelector(".dot").style.display=
+ style==="dot"?"block":"none";
+});
+
+refreshStats();
+updateDaily();
+
+document.querySelectorAll("#crosshair .cross").forEach(el=>{
+ el.style.background=$("crossColor").value;
+});
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js");
+}
+</script>
+</body>
+</html>
+
